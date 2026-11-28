@@ -1,364 +1,801 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ナ号鍵式通信機二一型戊</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background-color: #efeae1;
-      color: #262422;
-      font-family: "SFMono-Regular", Consolas, Menlo, "Hiragino Mincho ProN", "Yu Mincho", monospace;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 16px;
-      line-height: 1.5;
-    }
-    .terminal-frame {
-      width: 100%;
-      max-width: 880px;
-      background-color: #ffffff;
-      border: 1px solid #bfb8ac;
-      padding: 20px;
-    }
-    .top-bar {
-      border-bottom: 1px solid #d8d2c7;
-      padding-bottom: 10px;
-      margin-bottom: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .machine-title {
-      font-size: 1.05rem;
-      font-weight: bold;
-      letter-spacing: 1px;
-    }
-    .lamp-panel {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      background-color: #f7f4ee;
-      border: 1px solid #d8d2c7;
-      padding: 6px 12px;
-      font-size: 0.78rem;
-    }
-    .lamp-item {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      border: 1px solid #787166;
-      background-color: #dcd6cb;
-      transition: background-color 0.05s, box-shadow 0.05s;
-    }
-    .dot.on-amber {
-      background-color: #d97706;
-      border-color: #92400e;
-      box-shadow: 0 0 6px rgba(217, 119, 6, 0.7);
-    }
-    .dot.on-green {
-      background-color: #15803d;
-      border-color: #14532d;
-      box-shadow: 0 0 7px rgba(21, 128, 61, 0.8);
-    }
-    .dot.on-white {
-      background-color: #ffffff;
-      border-color: #262422;
-      box-shadow: 0 0 6px rgba(38, 36, 34, 0.5);
-    }
-    .dot.on-red {
-      background-color: #dc2626;
-      border-color: #7f1d1d;
-      box-shadow: 0 0 8px rgba(220, 38, 38, 0.9);
-    }
-    .split-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 20px;
-    }
-    @media (max-width: 680px) {
-      .split-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    .pane {
-      border: 1px solid #d8d2c7;
-      background-color: #fcfbf9;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-    }
-    .pane-header {
-      font-size: 0.88rem;
-      font-weight: bold;
-      border-bottom: 1px solid #e5e0d6;
-      padding-bottom: 6px;
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .row-label {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-      font-size: 0.8rem;
-      font-weight: bold;
-    }
-    .key-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-    .key-group input {
-      width: 60px;
-      background-color: #f7f4ee;
-      border: 1px solid #bfb8ac;
-      color: #262422;
-      font-family: inherit;
-      font-size: 1.15rem;
-      font-weight: bold;
-      text-align: center;
-      padding: 6px 4px;
-      outline: none;
-    }
-    .key-group input:focus {
-      background-color: #ffffff;
-      border-color: #262422;
-    }
-    .sep {
-      color: #787166;
-      font-weight: bold;
-    }
-    textarea {
-      width: 100%;
-      height: 92px;
-      background-color: #f7f4ee;
-      border: 1px solid #bfb8ac;
-      color: #262422;
-      font-family: inherit;
-      font-size: 0.9rem;
-      padding: 8px;
-      resize: vertical;
-      outline: none;
-      margin-bottom: 12px;
-    }
-    textarea:focus {
-      background-color: #ffffff;
-      border-color: #262422;
-    }
-    textarea.readonly-box {
-      background-color: #ffffff;
-      border: 1px solid #262422;
-      margin-bottom: 0;
-    }
-    textarea.morse-box {
-      height: 155px;
-      background-color: #ffffff;
-      border: 1px solid #262422;
-      font-size: 0.95rem;
-      letter-spacing: 1px;
-      margin-bottom: 12px;
-    }
-    button {
-      background: transparent;
-      border: 1px solid #bfb8ac;
-      color: #262422;
-      font-family: inherit;
-      font-size: 0.78rem;
-      padding: 5px 10px;
-      cursor: pointer;
-    }
-    button:hover {
-      background-color: #efeae1;
-      border-color: #262422;
-    }
-    button:active {
-      background-color: #262422;
-      color: #ffffff;
-    }
-    .btn-exec {
-      width: 100%;
-      padding: 10px;
-      font-size: 0.9rem;
-      font-weight: bold;
-      background-color: #efeae1;
-      border: 1px solid #262422;
-      margin-bottom: 12px;
-      text-align: center;
-    }
-    .btn-exec:hover {
-      background-color: #262422;
-      color: #ffffff;
-    }
-    .speed-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 14px;
-      background-color: #f7f4ee;
-      border: 1px solid #d8d2c7;
-      padding: 8px 10px;
-      font-size: 0.8rem;
-    }
-    .speed-row input {
-      width: 64px;
-      background-color: #ffffff;
-      border: 1px solid #bfb8ac;
-      color: #262422;
-      font-family: inherit;
-      font-size: 0.95rem;
-      font-weight: bold;
-      text-align: center;
-      padding: 4px;
-      outline: none;
-    }
-    .tx-controls {
-      display: flex;
-      gap: 8px;
-      margin-top: auto;
-    }
-    .btn-tx {
-      flex: 2;
-      padding: 10px;
-      font-size: 0.9rem;
-      font-weight: bold;
-      background-color: #efeae1;
-      border: 1px solid #262422;
-    }
-    .btn-tx:hover {
-      background-color: #262422;
-      color: #ffffff;
-    }
-    .btn-stop {
-      flex: 1;
-      padding: 10px;
-      font-size: 0.85rem;
-      border: 1px solid #bfb8ac;
-    }
-    .status-bar {
-      margin-top: 14px;
-      padding-top: 10px;
-      border-top: 1px solid #d8d2c7;
-      font-size: 0.8rem;
-      color: #5c564d;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .cmd-group {
-      display: flex;
-      gap: 5px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ナ号鍵式通信機二一型戊</title>
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: #efeae1;
+  color: #262422;
+  font-family: Consolas, Menlo, Monaco, "Hiragino Mincho ProN", "Yu Mincho", monospace;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  line-height: 1.5;
+}
+.frame {
+  width: 100%;
+  max-width: 880px;
+  background-color: #ffffff;
+  border: 1px solid #bfb8ac;
+  padding: 20px;
+}
+.header {
+  border-bottom: 1px solid #d8d2c7;
+  padding-bottom: 10px;
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.title {
+  font-size: 1.05rem;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+.lamps {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background-color: #f7f4ee;
+  border: 1px solid #d8d2c7;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+}
+.lamp-unit {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid #787166;
+  background-color: #dcd6cb;
+}
+.dot.amber {
+  background-color: #d97706;
+  border-color: #92400e;
+  box-shadow: 0 0 6px rgba(217, 119, 6, 0.8);
+}
+.dot.green {
+  background-color: #15803d;
+  border-color: #14532d;
+  box-shadow: 0 0 7px rgba(21, 128, 61, 0.85);
+}
+.dot.white {
+  background-color: #ffffff;
+  border-color: #262422;
+  box-shadow: 0 0 6px rgba(38, 36, 34, 0.6);
+}
+.dot.red {
+  background-color: #dc2626;
+  border-color: #7f1d1d;
+  box-shadow: 0 0 8px rgba(220, 38, 38, 0.95);
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+@media (max-width: 700px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+.pane {
+  border: 1px solid #d8d2c7;
+  background-color: #fcfbf9;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+}
+.pane-title {
+  font-size: 0.88rem;
+  font-weight: bold;
+  border-bottom: 1px solid #e5e0d6;
+  padding-bottom: 6px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  font-weight: bold;
+}
+.keys {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.keys input {
+  width: 60px;
+  background-color: #f7f4ee;
+  border: 1px solid #bfb8ac;
+  color: #262422;
+  font-family: inherit;
+  font-size: 1.15rem;
+  font-weight: bold;
+  text-align: center;
+  padding: 6px 4px;
+  outline: none;
+}
+.keys input:focus {
+  background-color: #ffffff;
+  border-color: #262422;
+}
+.sep {
+  color: #787166;
+  font-weight: bold;
+}
+textarea {
+  width: 100%;
+  height: 92px;
+  background-color: #f7f4ee;
+  border: 1px solid #bfb8ac;
+  color: #262422;
+  font-family: inherit;
+  font-size: 0.9rem;
+  padding: 8px;
+  resize: vertical;
+  outline: none;
+  margin-bottom: 12px;
+}
+textarea:focus {
+  background-color: #ffffff;
+  border-color: #262422;
+}
+textarea.out-box {
+  background-color: #ffffff;
+  border: 1px solid #262422;
+  margin-bottom: 0;
+}
+textarea.morse-box {
+  height: 155px;
+  background-color: #ffffff;
+  border: 1px solid #262422;
+  font-size: 0.95rem;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+button {
+  background-color: #ffffff;
+  border: 1px solid #bfb8ac;
+  color: #262422;
+  font-family: inherit;
+  font-size: 0.78rem;
+  padding: 5px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:hover {
+  background-color: #efeae1;
+  border-color: #262422;
+}
+button:active {
+  background-color: #262422;
+  color: #ffffff;
+}
+.btn-main {
+  width: 100%;
+  padding: 10px;
+  font-size: 0.9rem;
+  font-weight: bold;
+  background-color: #efeae1;
+  border: 1px solid #262422;
+  margin-bottom: 12px;
+  text-align: center;
+}
+.btn-main:hover {
+  background-color: #262422;
+  color: #ffffff;
+}
+.speed-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  background-color: #f7f4ee;
+  border: 1px solid #d8d2c7;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+}
+.speed-box input {
+  width: 64px;
+  background-color: #ffffff;
+  border: 1px solid #bfb8ac;
+  color: #262422;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: bold;
+  text-align: center;
+  padding: 4px;
+  outline: none;
+}
+.tx-row {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+.btn-tx {
+  flex: 2;
+  padding: 10px;
+  font-size: 0.9rem;
+  font-weight: bold;
+  background-color: #efeae1;
+  border: 1px solid #262422;
+}
+.btn-tx:hover {
+  background-color: #262422;
+  color: #ffffff;
+}
+.btn-stop {
+  flex: 1;
+  padding: 10px;
+  font-size: 0.85rem;
+}
+.status {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #d8d2c7;
+  font-size: 0.8rem;
+  color: #5c564d;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.btn-group {
+  display: flex;
+  gap: 5px;
+}
+</style>
 </head>
 <body>
-  <div class="terminal-frame">
-    <div class="top-bar">
-      <div class="machine-title">ナ号鍵式通信機二一型戊</div>
-      <div class="lamp-panel">
-        <div class="lamp-item" title="入力検知">
-          <span class="dot" id="lampInput"></span>
-          <span>打鍵</span>
-        </div>
-        <div class="lamp-item" title="暗号出力中">
-          <span class="dot" id="lampGreen"></span>
-          <span>暗号出力</span>
-        </div>
-        <div class="lamp-item" title="符号待機">
-          <span class="dot" id="lampReady"></span>
-          <span>待機</span>
-        </div>
-        <div class="lamp-item" title="モールス送信信号">
-          <span class="dot" id="lampRed"></span>
-          <span>電鍵信号</span>
-        </div>
+<div class="frame">
+  <div class="header">
+    <div class="title">ナ号鍵式通信機五二型乙</div>
+    <div class="lamps">
+      <div class="lamp-unit">
+        <span class="dot" id="lampIn"></span>
+        <span>打鍵</span>
       </div>
-    </div>
-
-    <div class="split-grid">
-      <!-- 左半分：暗号機本体 -->
-      <div class="pane">
-        <div class="pane-header">
-          <span>一、換字暗号盤</span>
-          <button type="button" onclick="doRandom()">[乱数鍵]</button>
-        </div>
-
-        <div class="row-label">
-          <span>暗号鍵（二桁×三組）</span>
-        </div>
-        <div class="key-group">
-          <input type="text" id="k1" inputmode="numeric" maxlength="2" value="11">
-          <span class="sep">-</span>
-          <input type="text" id="k2" inputmode="numeric" maxlength="2" value="45">
-          <span class="sep">-</span>
-          <input type="text" id="k3" inputmode="numeric" maxlength="2" value="14">
-        </div>
-
-        <div class="row-label">
-          <span>標準入力（平文／暗号文）</span>
-          <button type="button" onclick="doClear()">[消去]</button>
-        </div>
-        <textarea id="inText" placeholder="此処ニ平文又ハ暗号文ヲ入力..."></textarea>
-
-        <button type="button" class="btn-exec" onclick="doExec()">暗号・復号変換 実行</button>
-
-        <div class="row-label">
-          <span>標準出力（暗号出力）</span>
-          <div class="cmd-group">
-            <button type="button" onclick="doSwap()">[上下入替]</button>
-            <button type="button" onclick="doCopy('outText')">[複製]</button>
-          </div>
-        </div>
-        <textarea id="outText" class="readonly-box" readonly placeholder="暗号出力ガ表示サレマス..."></textarea>
+      <div class="lamp-unit">
+        <span class="dot" id="lampGreen"></span>
+        <span>暗号出力</span>
       </div>
-
-      <!-- 右半分：国際モールス信号部 -->
-      <div class="pane">
-        <div class="pane-header">
-          <span>二、国際モールス電鍵盤</span>
-          <button type="button" id="btnSound" onclick="toggleSound()">[音響:入]</button>
-        </div>
-
-        <div class="speed-row">
-          <span>送信速度:</span>
-          <input type="text" id="wpmInput" inputmode="numeric" maxlength="3" placeholder="20">
-          <span>WPM（空欄時20）</span>
-        </div>
-
-        <div class="row-label">
-          <span>国際モールス符号列</span>
-          <button type="button" onclick="doCopy('morseText')">[符号複製]</button>
-        </div>
-        <textarea id="morseText" class="morse-box" readonly placeholder="暗号変換後、此処ニ国際モールス符号ガ展開サレマス..."></textarea>
-
-        <div class="tx-controls">
-          <button type="button" class="btn-tx" onclick="startTransmit()">信号送信</button>
-          <button type="button" class="btn-stop" onclick="stopTransmit()">送信停止</button>
-        </div>
+      <div class="lamp-unit">
+        <span class="dot" id="lampWait"></span>
+        <span>符号待機</span>
       </div>
-    </div>
-
-    <div class="status-bar">
-      <span id="msg">&gt; 待機中</span>
-      <span>[国際モールス規格 / 百三十二文字盤]</span>
+      <div class="lamp-unit">
+        <span class="dot" id="lampRed"></span>
+        <span>電鍵信号</span>
+      </div>
     </div>
   </div>
 
-  <script>
-    var CHAR_TABLE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ
+  <div class="grid">
+    <div class="pane">
+      <div class="pane-title">
+        <span>一、換字暗号盤</span>
+        <button type="button" id="btnRand">[乱数鍵]</button>
+      </div>
+
+      <div class="label-row">
+        <span>暗号鍵（二桁×三組）</span>
+      </div>
+      <div class="keys">
+        <input type="text" id="k1" inputmode="numeric" maxlength="2" value="11">
+        <span class="sep">-</span>
+        <input type="text" id="k2" inputmode="numeric" maxlength="2" value="45">
+        <span class="sep">-</span>
+        <input type="text" id="k3" inputmode="numeric" maxlength="2" value="14">
+      </div>
+
+      <div class="label-row">
+        <span>標準入力（平文／暗号文）</span>
+        <button type="button" id="btnClear">[消去]</button>
+      </div>
+      <textarea id="inText" placeholder="此処ニ平文又ハ暗号文ヲ入力..."></textarea>
+
+      <button type="button" class="btn-main" id="btnExec">暗号・復号変換 実行</button>
+
+      <div class="label-row">
+        <span>標準出力（暗号出力）</span>
+        <div class="btn-group">
+          <button type="button" id="btnSwap">[上下入替]</button>
+          <button type="button" id="btnCopyOut">[複製]</button>
+        </div>
+      </div>
+      <textarea id="outText" class="out-box" readonly placeholder="暗号出力ガ表示サレマス..."></textarea>
+    </div>
+
+    <div class="pane">
+      <div class="pane-title">
+        <span>二、国際モールス電鍵盤</span>
+        <button type="button" id="btnSound">[音響:入]</button>
+      </div>
+
+      <div class="speed-box">
+        <span>送信速度:</span>
+        <input type="text" id="wpmInput" inputmode="numeric" maxlength="3" placeholder="20">
+        <span>WPM（空欄時20）</span>
+      </div>
+
+      <div class="label-row">
+        <span>国際モールス符号列</span>
+        <button type="button" id="btnCopyMorse">[符号複製]</button>
+      </div>
+      <textarea id="morseText" class="morse-box" readonly placeholder="暗号変換後、此処ニ国際モールス符号ガ展開サレマス..."></textarea>
+
+      <div class="tx-row">
+        <button type="button" class="btn-tx" id="btnTx">信号送信</button>
+        <button type="button" class="btn-stop" id="btnStop">送信停止</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="status">
+    <span id="msg">&gt; 待機中</span>
+    <span>[国際モールス規格 / 百三十六文字盤]</span>
+  </div>
+</div>
+
+<script>
+(function() {
+  var table = "";
+  var code;
+  for (code = 65; code <= 90; code++) {
+    table += String.fromCharCode(code);
+  }
+  for (code = 48; code <= 57; code++) {
+    table += String.fromCharCode(code);
+  }
+  for (code = 12449; code <= 12531; code++) {
+    table += String.fromCharCode(code);
+  }
+  table += String.fromCharCode(12540);
+  table += "!?.,-_/@#$%&*+=:";
+  var T_LEN = table.length;
+
+  var MORSE_MAP = {
+    "A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".",
+    "F": "..-.", "G": "--.", "H": "....", "I": "..", "J": ".---",
+    "K": "-.-", "L": ".-..", "M": "--", "N": "-.", "O": "---",
+    "P": ".--.", "Q": "--.-", "R": ".-.", "S": "...", "T": "-",
+    "U": "..-", "V": "...-", "W": ".--", "X": "-..-", "Y": "-.--",
+    "Z": "--..",
+    "0": "-----", "1": ".----", "2": "..---", "3": "...--", "4": "....-",
+    "5": ".....", "6": "-....", "7": "--...", "8": "---..", "9": "----.",
+    ".": ".-.-.-", ",": "--..--", "?": "..--..", "!": "-.-.--",
+    "-": "-....-", "_": "..--.-", "/": "-..-.", "@": ".--.-.",
+    "$": "...-..-", "&": ".-...", "+": ".-.-.", "=": "-...-",
+    ":": "---..."
+  };
+
+  var KANA_ROM = [
+    "A","A","I","I","U","U","E","E","O","O",
+    "KA","GA","KI","GI","KU","GU","KE","GE","KO","GO",
+    "SA","ZA","SHI","JI","SU","ZU","SE","ZE","SO","ZO",
+    "TA","DA","CHI","JI","TU","TSU","ZU","TE","DE","TO","DO",
+    "NA","NI","NU","NE","NO",
+    "HA","BA","PA","HI","BI","PI","FU","BU","PU","HE","BE","PE","HO","BO","PO",
+    "MA","MI","MU","ME","MO",
+    "YA","YA","YU","YU","YO","YO",
+    "RA","RI","RU","RE","RO",
+    "WA","WA","WI","WE","WO","N"
+  ];
+
+  var soundOn = true;
+  var audioCtx = null;
+  var timers = [];
+  var blinkTimer = null;
+
+  function setStatus(txt) {
+    document.getElementById("msg").textContent = "> " + txt;
+  }
+
+  function setLamp(id, cls, on) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (on) {
+      el.classList.add(cls);
+    } else {
+      el.classList.remove(cls);
+    }
+  }
+
+  function initAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function beepClick() {
+    var ctx = initAudio();
+    if (!ctx) return;
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(300, ctx.currentTime);
+    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.025);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.03);
+  }
+
+  function beepMorse(sec) {
+    var ctx = initAudio();
+    if (!ctx) return;
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(700, ctx.currentTime);
+    gain.gain.setValueAtTime(0.001, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 0.005);
+    gain.gain.setValueAtTime(0.18, Math.max(ctx.currentTime + 0.005, ctx.currentTime + sec - 0.006));
+    gain.gain.linearRampToValueAtTime(0.001, ctx.currentTime + sec);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + sec + 0.01);
+  }
+
+  function normChar(ch) {
+    var c = ch.charCodeAt(0);
+    if (c >= 65281 && c <= 65374) c = c - 65248;
+    if (c >= 97 && c <= 122) c = c - 32;
+    if (c >= 12353 && c <= 12435) c = c + 96;
+    return String.fromCharCode(c);
+  }
+
+  function toHalfDigits(str) {
+    var res = "";
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      if (c >= 65296 && c <= 65305) {
+        res += String.fromCharCode(c - 65248);
+      } else {
+        res += str.charAt(i);
+      }
+    }
+    return res;
+  }
+
+  function validTwoDigits(s) {
+    if (s.length !== 2) return false;
+    var a = s.charCodeAt(0);
+    var b = s.charCodeAt(1);
+    return (a >= 48 && a <= 57 && b >= 48 && b <= 57);
+  }
+
+  function makePrng(seed) {
+    var h = 2166136261;
+    for (var i = 0; i < seed.length; i++) {
+      h = h ^ seed.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return function() {
+      h = (h + 1831565813) | 0;
+      var t = Math.imul(h ^ (h >>> 15), 1 | h);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function createRotor(rand) {
+    var f = [];
+    var i, j, tmp;
+    for (i = 0; i < T_LEN; i++) f.push(i);
+    for (i = T_LEN - 1; i > 0; i--) {
+      j = Math.floor(rand() * (i + 1));
+      tmp = f[i];
+      f[i] = f[j];
+      f[j] = tmp;
+    }
+    var b = new Array(T_LEN);
+    for (i = 0; i < T_LEN; i++) b[f[i]] = i;
+    return { f: f, b: b };
+  }
+
+  function createReflector(rand) {
+    var p = [];
+    var i, j, tmp;
+    for (i = 0; i < T_LEN; i++) p.push(i);
+    for (i = T_LEN - 1; i > 0; i--) {
+      j = Math.floor(rand() * (i + 1));
+      tmp = p[i];
+      p[i] = p[j];
+      p[j] = tmp;
+    }
+    var r = new Array(T_LEN);
+    for (i = 0; i < T_LEN; i += 2) {
+      r[p[i]] = p[i + 1];
+      r[p[i + 1]] = p[i];
+    }
+    return r;
+  }
+
+  function toMorseString(str) {
+    var list = [];
+    for (var i = 0; i < str.length; i++) {
+      var ch = normChar(str.charAt(i));
+      var cc = ch.charCodeAt(0);
+      if (ch === " " || ch === "\n" || ch === "\t") {
+        list.push("/");
+        continue;
+      }
+      var rom = ch;
+      if (cc >= 12449 && cc <= 12531) {
+        rom = KANA_ROM[cc - 12449];
+      } else if (cc === 12540) {
+        rom = "-";
+      }
+      for (var j = 0; j < rom.length; j++) {
+        var sub = rom.charAt(j);
+        if (MORSE_MAP[sub]) {
+          list.push(MORSE_MAP[sub]);
+        }
+      }
+    }
+    return list.join(" ");
+  }
+
+  function stopTx() {
+    for (var i = 0; i < timers.length; i++) {
+      clearTimeout(timers[i]);
+    }
+    timers = [];
+    setLamp("lampRed", "red", false);
+    if (document.getElementById("outText").value) {
+      setLamp("lampWait", "white", true);
+    }
+  }
+
+  function copyField(id) {
+    beepClick();
+    var el = document.getElementById(id);
+    if (!el.value) {
+      setStatus("異常終了：複製対象ガ空デス");
+      return;
+    }
+    el.focus();
+    el.select();
+    try {
+      document.execCommand("copy");
+      setStatus("複製完了");
+    } catch (e) {
+      setStatus("手動デ選択複製シテ下サイ");
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(el.value).catch(function() {});
+    }
+  }
+
+  document.getElementById("inText").onclick = function() {};
+  document.getElementById("inText").oninput = function() {
+    setLamp("lampIn", "amber", true);
+    if (blinkTimer) clearTimeout(blinkTimer);
+    blinkTimer = setTimeout(function() {
+      setLamp("lampIn", "amber", false);
+    }, 120);
+    beepClick();
+  };
+
+  document.getElementById("btnRand").onclick = function() {
+    beepClick();
+    var ids = ["k1", "k2", "k3"];
+    for (var i = 0; i < ids.length; i++) {
+      var n = Math.floor(Math.random() * 100);
+      document.getElementById(ids[i]).value = n < 10 ? "0" + n : "" + n;
+    }
+    setStatus("乱数鍵ヲ設定シマシタ");
+  };
+
+  document.getElementById("btnClear").onclick = function() {
+    beepClick();
+    stopTx();
+    document.getElementById("inText").value = "";
+    document.getElementById("outText").value = "";
+    document.getElementById("morseText").value = "";
+    setLamp("lampGreen", "green", false);
+    setLamp("lampWait", "white", false);
+    setStatus("全消去完了");
+  };
+
+  document.getElementById("btnSwap").onclick = function() {
+    beepClick();
+    stopTx();
+    var outEl = document.getElementById("outText");
+    var inEl = document.getElementById("inText");
+    if (!outEl.value) {
+      setStatus("異常終了：暗号出力ガ空デス");
+      return;
+    }
+    inEl.value = outEl.value;
+    outEl.value = "";
+    document.getElementById("morseText").value = "";
+    setLamp("lampGreen", "green", false);
+    setLamp("lampWait", "white", false);
+    setStatus("暗号出力ヲ標準入力へ転送シマシタ");
+  };
+
+  document.getElementById("btnCopyOut").onclick = function() {
+    copyField("outText");
+  };
+
+  document.getElementById("btnCopyMorse").onclick = function() {
+    copyField("morseText");
+  };
+
+  document.getElementById("btnSound").onclick = function() {
+    soundOn = !soundOn;
+    document.getElementById("btnSound").textContent = soundOn ? "[音響:入]" : "[音響:切]";
+    if (soundOn) beepClick();
+  };
+
+  document.getElementById("btnExec").onclick = function() {
+    beepClick();
+    stopTx();
+
+    var k1 = toHalfDigits(document.getElementById("k1").value.trim());
+    var k2 = toHalfDigits(document.getElementById("k2").value.trim());
+    var k3 = toHalfDigits(document.getElementById("k3").value.trim());
+
+    if (!validTwoDigits(k1) || !validTwoDigits(k2) || !validTwoDigits(k3)) {
+      setLamp("lampGreen", "green", false);
+      setLamp("lampWait", "white", false);
+      setStatus("異常終了：暗号鍵ハ二桁数字（00〜99）デ指定セヨ");
+      return;
+    }
+
+    document.getElementById("k1").value = k1;
+    document.getElementById("k2").value = k2;
+    document.getElementById("k3").value = k3;
+
+    var text = document.getElementById("inText").value;
+    if (!text) {
+      setLamp("lampGreen", "green", false);
+      setLamp("lampWait", "white", false);
+      setStatus("異常終了：標準入力ガ空デス");
+      return;
+    }
+
+    setLamp("lampGreen", "green", true);
+
+    var p1 = parseInt(k1, 10) % T_LEN;
+    var p2 = parseInt(k2, 10) % T_LEN;
+    var p3 = parseInt(k3, 10) % T_LEN;
+
+    var rand = makePrng("NAGO-21-BO-V2");
+    var r1 = createRotor(rand);
+    var r2 = createRotor(rand);
+    var r3 = createRotor(rand);
+    var ref = createReflector(rand);
+
+    var out = "";
+    for (var i = 0; i < text.length; i++) {
+      var raw = text.charAt(i);
+      var idx = table.indexOf(normChar(raw));
+      if (idx === -1) {
+        out += raw;
+        continue;
+      }
+      p1 = (p1 + 1) % T_LEN;
+      if (p1 === 0) {
+        p2 = (p2 + 1) % T_LEN;
+        if (p2 === 0) p3 = (p3 + 1) % T_LEN;
+      }
+      var c = idx;
+      c = (r1.f[(c + p1) % T_LEN] - p1 + T_LEN) % T_LEN;
+      c = (r2.f[(c + p2) % T_LEN] - p2 + T_LEN) % T_LEN;
+      c = (r3.f[(c + p3) % T_LEN] - p3 + T_LEN) % T_LEN;
+      c = ref[c];
+      c = (r3.b[(c + p3) % T_LEN] - p3 + T_LEN) % T_LEN;
+      c = (r2.b[(c + p2) % T_LEN] - p2 + T_LEN) % T_LEN;
+      c = (r1.b[(c + p1) % T_LEN] - p1 + T_LEN) % T_LEN;
+      out += table.charAt(c);
+    }
+
+    document.getElementById("outText").value = out;
+    document.getElementById("morseText").value = toMorseString(out);
+
+    setLamp("lampGreen", "green", true);
+    setLamp("lampWait", "white", true);
+    setStatus("変換完了 [鍵: " + k1 + "-" + k2 + "-" + k3 + "] 信号送信待機中");
+  };
+
+  document.getElementById("btnTx").onclick = function() {
+    var morse = document.getElementById("morseText").value.trim();
+    if (!morse) {
+      setStatus("異常終了：送信スル符号ガアリマセン");
+      return;
+    }
+
+    stopTx();
+    initAudio();
+
+    var rawWpm = toHalfDigits(document.getElementById("wpmInput").value.trim());
+    var wpm = parseInt(rawWpm, 10);
+    if (isNaN(wpm) || wpm < 1) wpm = 20;
+    if (wpm > 100) wpm = 100;
+
+    var dot = Math.round(1200 / wpm);
+    var dash = dot * 3;
+    var gap = dot;
+    var charGap = dot * 3;
+    var wordGap = dot * 7;
+
+    setLamp("lampWait", "white", false);
+    setLamp("lampGreen", "green", true);
+    setStatus("国際モールス信号送信中 [" + wpm + " WPM]");
+
+    var t = 0;
+    var tokens = morse.split(" ");
+    for (var i = 0; i < tokens.length; i++) {
+      var tok = tokens[i];
+      if (tok === "/") {
+        t += (wordGap - charGap);
+        continue;
+      }
+      for (var j = 0; j < tok.length; j++) {
+        var sym = tok.charAt(j);
+        var dur = (sym === "-") ? dash : dot;
+
+        (function(startMs, lenMs) {
+          var t1 = setTimeout(function() {
+            setLamp("lampRed", "red", true);
+            beepMorse(lenMs / 1000);
+          }, startMs);
+          var t2 = setTimeout(function() {
+            setLamp("lampRed", "red", false);
+          }, startMs + lenMs);
+          timers.push(t1, t2);
+        })(t, dur);
+
+        t += dur;
+        if (j < tok.length - 1) t += gap;
+      }
+      if (i < tokens.length - 1) t += charGap;
+    }
+
+    var tEnd = setTimeout(function() {
+      setLamp("lampRed", "red", false);
+      setLamp("lampWait", "white", true);
+      setStatus("信号送信完了 [" + wpm + " WPM]");
+    }, t + 50);
+    timers.push(tEnd);
+  };
+
+  document.getElementById("btnStop").onclick = function() {
+    stopTx();
+    setStatus("信号送信ヲ中断シマシタ");
+  };
+})();
+</script>
+</body>
+</html>
