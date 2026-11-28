@@ -128,6 +128,7 @@ body {
   width: 60px;
   background-color: #f7f4ee;
   border: 1px solid #bfb8ac;
+  border-radius: 0;
   color: #262422;
   font-family: inherit;
   font-size: 1.15rem;
@@ -149,6 +150,7 @@ textarea {
   height: 92px;
   background-color: #f7f4ee;
   border: 1px solid #bfb8ac;
+  border-radius: 0;
   color: #262422;
   font-family: inherit;
   font-size: 0.9rem;
@@ -175,13 +177,18 @@ textarea.morse-box {
   margin-bottom: 12px;
 }
 button {
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 0;
   background-color: #ffffff;
   border: 1px solid #bfb8ac;
   color: #262422;
   font-family: inherit;
   font-size: 0.78rem;
-  padding: 5px 10px;
+  padding: 6px 10px;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
   touch-action: manipulation;
 }
 button:hover {
@@ -194,8 +201,8 @@ button:active {
 }
 .btn-main {
   width: 100%;
-  padding: 10px;
-  font-size: 0.9rem;
+  padding: 11px;
+  font-size: 0.92rem;
   font-weight: bold;
   background-color: #efeae1;
   border: 1px solid #262422;
@@ -220,6 +227,7 @@ button:active {
   width: 64px;
   background-color: #ffffff;
   border: 1px solid #bfb8ac;
+  border-radius: 0;
   color: #262422;
   font-family: inherit;
   font-size: 0.95rem;
@@ -235,7 +243,7 @@ button:active {
 }
 .btn-tx {
   flex: 2;
-  padding: 10px;
+  padding: 11px;
   font-size: 0.9rem;
   font-weight: bold;
   background-color: #efeae1;
@@ -247,7 +255,7 @@ button:active {
 }
 .btn-stop {
   flex: 1;
-  padding: 10px;
+  padding: 11px;
   font-size: 0.85rem;
 }
 .status {
@@ -269,7 +277,7 @@ button:active {
 <body>
 <div class="frame">
   <div class="header">
-    <div class="title">ナ号鍵式通信機五二型乙</div>
+    <div class="title">ナ号鍵式通信機五二型丙</div>
     <div class="lamps">
       <div class="lamp-unit">
         <span class="dot" id="lampIn"></span>
@@ -294,7 +302,7 @@ button:active {
     <div class="pane">
       <div class="pane-title">
         <span>一、換字暗号盤</span>
-        <button type="button" id="btnRand">[乱数鍵]</button>
+        <button type="button" onclick="appRand()">[乱数鍵]</button>
       </div>
 
       <div class="label-row">
@@ -310,17 +318,17 @@ button:active {
 
       <div class="label-row">
         <span>標準入力（平文／暗号文）</span>
-        <button type="button" id="btnClear">[消去]</button>
+        <button type="button" onclick="appClear()">[消去]</button>
       </div>
-      <textarea id="inText" placeholder="此処ニ平文又ハ暗号文ヲ入力..."></textarea>
+      <textarea id="inText" oninput="appTyping()" placeholder="此処ニ平文又ハ暗号文ヲ入力..."></textarea>
 
-      <button type="button" class="btn-main" id="btnExec">暗号・復号変換 実行</button>
+      <button type="button" class="btn-main" onclick="appExec()">暗号・復号変換 実行</button>
 
       <div class="label-row">
         <span>標準出力（暗号出力）</span>
         <div class="btn-group">
-          <button type="button" id="btnSwap">[上下入替]</button>
-          <button type="button" id="btnCopyOut">[複製]</button>
+          <button type="button" onclick="appSwap()">[上下入替]</button>
+          <button type="button" onclick="appCopy('outText')">[複製]</button>
         </div>
       </div>
       <textarea id="outText" class="out-box" readonly placeholder="暗号出力ガ表示サレマス..."></textarea>
@@ -329,7 +337,7 @@ button:active {
     <div class="pane">
       <div class="pane-title">
         <span>二、国際モールス電鍵盤</span>
-        <button type="button" id="btnSound">[音響:入]</button>
+        <button type="button" id="btnSound" onclick="appToggleSound()">[音響:入]</button>
       </div>
 
       <div class="speed-box">
@@ -340,13 +348,13 @@ button:active {
 
       <div class="label-row">
         <span>国際モールス符号列</span>
-        <button type="button" id="btnCopyMorse">[符号複製]</button>
+        <button type="button" onclick="appCopy('morseText')">[符号複製]</button>
       </div>
       <textarea id="morseText" class="morse-box" readonly placeholder="暗号変換後、此処ニ国際モールス符号ガ展開サレマス..."></textarea>
 
       <div class="tx-row">
-        <button type="button" class="btn-tx" id="btnTx">信号送信</button>
-        <button type="button" class="btn-stop" id="btnStop">送信停止</button>
+        <button type="button" class="btn-tx" onclick="appTx()">信号送信</button>
+        <button type="button" class="btn-stop" onclick="appStop()">送信停止</button>
       </div>
     </div>
   </div>
@@ -358,71 +366,69 @@ button:active {
 </div>
 
 <script>
-(function() {
-  var table = "";
-  var code;
-  for (code = 65; code <= 90; code++) {
-    table += String.fromCharCode(code);
+var CHAR_TABLE = (function() {
+  var s = "";
+  var c;
+  for (c = 65; c <= 90; c++) s += String.fromCharCode(c);
+  for (c = 48; c <= 57; c++) s += String.fromCharCode(c);
+  for (c = 12449; c <= 12531; c++) s += String.fromCharCode(c);
+  s += String.fromCharCode(12540);
+  s += "!?.,-_/@#$%&*+=:";
+  return s;
+})();
+var T_LEN = CHAR_TABLE.length;
+
+var MORSE_MAP = {
+  "A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".",
+  "F": "..-.", "G": "--.", "H": "....", "I": "..", "J": ".---",
+  "K": "-.-", "L": ".-..", "M": "--", "N": "-.", "O": "---",
+  "P": ".--.", "Q": "--.-", "R": ".-.", "S": "...", "T": "-",
+  "U": "..-", "V": "...-", "W": ".--", "X": "-..-", "Y": "-.--",
+  "Z": "--..",
+  "0": "-----", "1": ".----", "2": "..---", "3": "...--", "4": "....-",
+  "5": ".....", "6": "-....", "7": "--...", "8": "---..", "9": "----.",
+  ".": ".-.-.-", ",": "--..--", "?": "..--..", "!": "-.-.--",
+  "-": "-....-", "_": "..--.-", "/": "-..-.", "@": ".--.-.",
+  "$": "...-..-", "&": ".-...", "+": ".-.-.", "=": "-...-",
+  ":": "---..."
+};
+
+var KANA_ROM = [
+  "A","A","I","I","U","U","E","E","O","O",
+  "KA","GA","KI","GI","KU","GU","KE","GE","KO","GO",
+  "SA","ZA","SHI","JI","SU","ZU","SE","ZE","SO","ZO",
+  "TA","DA","CHI","JI","TU","TSU","ZU","TE","DE","TO","DO",
+  "NA","NI","NU","NE","NO",
+  "HA","BA","PA","HI","BI","PI","FU","BU","PU","HE","BE","PE","HO","BO","PO",
+  "MA","MI","MU","ME","MO",
+  "YA","YA","YU","YU","YO","YO",
+  "RA","RI","RU","RE","RO",
+  "WA","WA","WI","WE","WO","N"
+];
+
+var soundOn = true;
+var audioCtx = null;
+var txTimers = [];
+var blinkTimer = null;
+
+function setStatus(txt) {
+  var el = document.getElementById("msg");
+  if (el) el.textContent = "> " + txt;
+}
+
+function setLamp(id, cls, on) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  if (on) {
+    el.classList.add(cls);
+  } else {
+    el.classList.remove(cls);
   }
-  for (code = 48; code <= 57; code++) {
-    table += String.fromCharCode(code);
-  }
-  for (code = 12449; code <= 12531; code++) {
-    table += String.fromCharCode(code);
-  }
-  table += String.fromCharCode(12540);
-  table += "!?.,-_/@#$%&*+=:";
-  var T_LEN = table.length;
+}
 
-  var MORSE_MAP = {
-    "A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".",
-    "F": "..-.", "G": "--.", "H": "....", "I": "..", "J": ".---",
-    "K": "-.-", "L": ".-..", "M": "--", "N": "-.", "O": "---",
-    "P": ".--.", "Q": "--.-", "R": ".-.", "S": "...", "T": "-",
-    "U": "..-", "V": "...-", "W": ".--", "X": "-..-", "Y": "-.--",
-    "Z": "--..",
-    "0": "-----", "1": ".----", "2": "..---", "3": "...--", "4": "....-",
-    "5": ".....", "6": "-....", "7": "--...", "8": "---..", "9": "----.",
-    ".": ".-.-.-", ",": "--..--", "?": "..--..", "!": "-.-.--",
-    "-": "-....-", "_": "..--.-", "/": "-..-.", "@": ".--.-.",
-    "$": "...-..-", "&": ".-...", "+": ".-.-.", "=": "-...-",
-    ":": "---..."
-  };
-
-  var KANA_ROM = [
-    "A","A","I","I","U","U","E","E","O","O",
-    "KA","GA","KI","GI","KU","GU","KE","GE","KO","GO",
-    "SA","ZA","SHI","JI","SU","ZU","SE","ZE","SO","ZO",
-    "TA","DA","CHI","JI","TU","TSU","ZU","TE","DE","TO","DO",
-    "NA","NI","NU","NE","NO",
-    "HA","BA","PA","HI","BI","PI","FU","BU","PU","HE","BE","PE","HO","BO","PO",
-    "MA","MI","MU","ME","MO",
-    "YA","YA","YU","YU","YO","YO",
-    "RA","RI","RU","RE","RO",
-    "WA","WA","WI","WE","WO","N"
-  ];
-
-  var soundOn = true;
-  var audioCtx = null;
-  var timers = [];
-  var blinkTimer = null;
-
-  function setStatus(txt) {
-    document.getElementById("msg").textContent = "> " + txt;
-  }
-
-  function setLamp(id, cls, on) {
-    var el = document.getElementById(id);
-    if (!el) return;
-    if (on) {
-      el.classList.add(cls);
-    } else {
-      el.classList.remove(cls);
-    }
-  }
-
-  function initAudio() {
-    if (!soundOn) return null;
+function safeAudio() {
+  if (!soundOn) return null;
+  try {
     if (!audioCtx) {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (AC) audioCtx = new AC();
@@ -431,11 +437,15 @@ button:active {
       audioCtx.resume();
     }
     return audioCtx;
+  } catch (e) {
+    return null;
   }
+}
 
-  function beepClick() {
-    var ctx = initAudio();
-    if (!ctx) return;
+function playClick() {
+  var ctx = safeAudio();
+  if (!ctx) return;
+  try {
     var osc = ctx.createOscillator();
     var gain = ctx.createGain();
     osc.type = "triangle";
@@ -446,11 +456,13 @@ button:active {
     gain.connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + 0.03);
-  }
+  } catch (e) {}
+}
 
-  function beepMorse(sec) {
-    var ctx = initAudio();
-    if (!ctx) return;
+function playTone(sec) {
+  var ctx = safeAudio();
+  if (!ctx) return;
+  try {
     var osc = ctx.createOscillator();
     var gain = ctx.createGain();
     osc.type = "sine";
@@ -463,121 +475,171 @@ button:active {
     gain.connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + sec + 0.01);
-  }
+  } catch (e) {}
+}
 
-  function normChar(ch) {
-    var c = ch.charCodeAt(0);
-    if (c >= 65281 && c <= 65374) c = c - 65248;
-    if (c >= 97 && c <= 122) c = c - 32;
-    if (c >= 12353 && c <= 12435) c = c + 96;
-    return String.fromCharCode(c);
-  }
+function normChar(ch) {
+  var c = ch.charCodeAt(0);
+  if (c >= 65281 && c <= 65374) c = c - 65248;
+  if (c >= 97 && c <= 122) c = c - 32;
+  if (c >= 12353 && c <= 12435) c = c + 96;
+  return String.fromCharCode(c);
+}
 
-  function toHalfDigits(str) {
-    var res = "";
-    for (var i = 0; i < str.length; i++) {
-      var c = str.charCodeAt(i);
-      if (c >= 65296 && c <= 65305) {
-        res += String.fromCharCode(c - 65248);
-      } else {
-        res += str.charAt(i);
+function toHalfDigits(str) {
+  var res = "";
+  for (var i = 0; i < str.length; i++) {
+    var c = str.charCodeAt(i);
+    if (c >= 65296 && c <= 65305) {
+      res += String.fromCharCode(c - 65248);
+    } else {
+      res += str.charAt(i);
+    }
+  }
+  return res;
+}
+
+function isTwoDigits(s) {
+  if (s.length !== 2) return false;
+  var a = s.charCodeAt(0);
+  var b = s.charCodeAt(1);
+  return (a >= 48 && a <= 57 && b >= 48 && b <= 57);
+}
+
+function makePrng(seed) {
+  var h = 2166136261;
+  for (var i = 0; i < seed.length; i++) {
+    h = h ^ seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return function() {
+    h = (h + 1831565813) | 0;
+    var t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function buildRotor(rand) {
+  var f = [];
+  var i, j, tmp;
+  for (i = 0; i < T_LEN; i++) f.push(i);
+  for (i = T_LEN - 1; i > 0; i--) {
+    j = Math.floor(rand() * (i + 1));
+    tmp = f[i];
+    f[i] = f[j];
+    f[j] = tmp;
+  }
+  var b = new Array(T_LEN);
+  for (i = 0; i < T_LEN; i++) b[f[i]] = i;
+  return { f: f, b: b };
+}
+
+function buildReflector(rand) {
+  var p = [];
+  var i, j, tmp;
+  for (i = 0; i < T_LEN; i++) p.push(i);
+  for (i = T_LEN - 1; i > 0; i--) {
+    j = Math.floor(rand() * (i + 1));
+    tmp = p[i];
+    p[i] = p[j];
+    p[j] = tmp;
+  }
+  var r = new Array(T_LEN);
+  for (i = 0; i < T_LEN; i += 2) {
+    r[p[i]] = p[i + 1];
+    r[p[i + 1]] = p[i];
+  }
+  return r;
+}
+
+function encodeMorse(str) {
+  var list = [];
+  for (var i = 0; i < str.length; i++) {
+    var ch = normChar(str.charAt(i));
+    var cc = ch.charCodeAt(0);
+    if (ch === " " || ch === "\n" || ch === "\t") {
+      list.push("/");
+      continue;
+    }
+    var rom = ch;
+    if (cc >= 12449 && cc <= 12531) {
+      rom = KANA_ROM[cc - 12449];
+    } else if (cc === 12540) {
+      rom = "-";
+    }
+    for (var j = 0; j < rom.length; j++) {
+      var sub = rom.charAt(j);
+      if (MORSE_MAP[sub]) {
+        list.push(MORSE_MAP[sub]);
       }
     }
-    return res;
   }
+  return list.join(" ");
+}
 
-  function validTwoDigits(s) {
-    if (s.length !== 2) return false;
-    var a = s.charCodeAt(0);
-    var b = s.charCodeAt(1);
-    return (a >= 48 && a <= 57 && b >= 48 && b <= 57);
+function appTyping() {
+  setLamp("lampIn", "amber", true);
+  if (blinkTimer) clearTimeout(blinkTimer);
+  blinkTimer = setTimeout(function() {
+    setLamp("lampIn", "amber", false);
+  }, 120);
+  playClick();
+}
+
+function appRand() {
+  try {
+    playClick();
+    var ids = ["k1", "k2", "k3"];
+    for (var i = 0; i < ids.length; i++) {
+      var n = Math.floor(Math.random() * 100);
+      document.getElementById(ids[i]).value = n < 10 ? "0" + n : "" + n;
+    }
+    setStatus("乱数鍵ヲ設定シマシタ");
+  } catch (e) {
+    setStatus("異常: " + e.message);
   }
+}
 
-  function makePrng(seed) {
-    var h = 2166136261;
-    for (var i = 0; i < seed.length; i++) {
-      h = h ^ seed.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return function() {
-      h = (h + 1831565813) | 0;
-      var t = Math.imul(h ^ (h >>> 15), 1 | h);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+function appClear() {
+  try {
+    playClick();
+    appStop();
+    document.getElementById("inText").value = "";
+    document.getElementById("outText").value = "";
+    document.getElementById("morseText").value = "";
+    setLamp("lampGreen", "green", false);
+    setLamp("lampWait", "white", false);
+    setStatus("全消去完了");
+  } catch (e) {
+    setStatus("異常: " + e.message);
   }
+}
 
-  function createRotor(rand) {
-    var f = [];
-    var i, j, tmp;
-    for (i = 0; i < T_LEN; i++) f.push(i);
-    for (i = T_LEN - 1; i > 0; i--) {
-      j = Math.floor(rand() * (i + 1));
-      tmp = f[i];
-      f[i] = f[j];
-      f[j] = tmp;
+function appSwap() {
+  try {
+    playClick();
+    appStop();
+    var outEl = document.getElementById("outText");
+    var inEl = document.getElementById("inText");
+    if (!outEl.value) {
+      setStatus("異常終了：暗号出力ガ空デス");
+      return;
     }
-    var b = new Array(T_LEN);
-    for (i = 0; i < T_LEN; i++) b[f[i]] = i;
-    return { f: f, b: b };
+    inEl.value = outEl.value;
+    outEl.value = "";
+    document.getElementById("morseText").value = "";
+    setLamp("lampGreen", "green", false);
+    setLamp("lampWait", "white", false);
+    setStatus("暗号出力ヲ標準入力へ転送シマシタ");
+  } catch (e) {
+    setStatus("異常: " + e.message);
   }
+}
 
-  function createReflector(rand) {
-    var p = [];
-    var i, j, tmp;
-    for (i = 0; i < T_LEN; i++) p.push(i);
-    for (i = T_LEN - 1; i > 0; i--) {
-      j = Math.floor(rand() * (i + 1));
-      tmp = p[i];
-      p[i] = p[j];
-      p[j] = tmp;
-    }
-    var r = new Array(T_LEN);
-    for (i = 0; i < T_LEN; i += 2) {
-      r[p[i]] = p[i + 1];
-      r[p[i + 1]] = p[i];
-    }
-    return r;
-  }
-
-  function toMorseString(str) {
-    var list = [];
-    for (var i = 0; i < str.length; i++) {
-      var ch = normChar(str.charAt(i));
-      var cc = ch.charCodeAt(0);
-      if (ch === " " || ch === "\n" || ch === "\t") {
-        list.push("/");
-        continue;
-      }
-      var rom = ch;
-      if (cc >= 12449 && cc <= 12531) {
-        rom = KANA_ROM[cc - 12449];
-      } else if (cc === 12540) {
-        rom = "-";
-      }
-      for (var j = 0; j < rom.length; j++) {
-        var sub = rom.charAt(j);
-        if (MORSE_MAP[sub]) {
-          list.push(MORSE_MAP[sub]);
-        }
-      }
-    }
-    return list.join(" ");
-  }
-
-  function stopTx() {
-    for (var i = 0; i < timers.length; i++) {
-      clearTimeout(timers[i]);
-    }
-    timers = [];
-    setLamp("lampRed", "red", false);
-    if (document.getElementById("outText").value) {
-      setLamp("lampWait", "white", true);
-    }
-  }
-
-  function copyField(id) {
-    beepClick();
+function appCopy(id) {
+  try {
+    playClick();
     var el = document.getElementById(id);
     if (!el.value) {
       setStatus("異常終了：複製対象ガ空デス");
@@ -594,79 +656,27 @@ button:active {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(el.value).catch(function() {});
     }
+  } catch (e) {
+    setStatus("異常: " + e.message);
   }
+}
 
-  document.getElementById("inText").onclick = function() {};
-  document.getElementById("inText").oninput = function() {
-    setLamp("lampIn", "amber", true);
-    if (blinkTimer) clearTimeout(blinkTimer);
-    blinkTimer = setTimeout(function() {
-      setLamp("lampIn", "amber", false);
-    }, 120);
-    beepClick();
-  };
+function appToggleSound() {
+  soundOn = !soundOn;
+  document.getElementById("btnSound").textContent = soundOn ? "[音響:入]" : "[音響:切]";
+  if (soundOn) playClick();
+}
 
-  document.getElementById("btnRand").onclick = function() {
-    beepClick();
-    var ids = ["k1", "k2", "k3"];
-    for (var i = 0; i < ids.length; i++) {
-      var n = Math.floor(Math.random() * 100);
-      document.getElementById(ids[i]).value = n < 10 ? "0" + n : "" + n;
-    }
-    setStatus("乱数鍵ヲ設定シマシタ");
-  };
-
-  document.getElementById("btnClear").onclick = function() {
-    beepClick();
-    stopTx();
-    document.getElementById("inText").value = "";
-    document.getElementById("outText").value = "";
-    document.getElementById("morseText").value = "";
-    setLamp("lampGreen", "green", false);
-    setLamp("lampWait", "white", false);
-    setStatus("全消去完了");
-  };
-
-  document.getElementById("btnSwap").onclick = function() {
-    beepClick();
-    stopTx();
-    var outEl = document.getElementById("outText");
-    var inEl = document.getElementById("inText");
-    if (!outEl.value) {
-      setStatus("異常終了：暗号出力ガ空デス");
-      return;
-    }
-    inEl.value = outEl.value;
-    outEl.value = "";
-    document.getElementById("morseText").value = "";
-    setLamp("lampGreen", "green", false);
-    setLamp("lampWait", "white", false);
-    setStatus("暗号出力ヲ標準入力へ転送シマシタ");
-  };
-
-  document.getElementById("btnCopyOut").onclick = function() {
-    copyField("outText");
-  };
-
-  document.getElementById("btnCopyMorse").onclick = function() {
-    copyField("morseText");
-  };
-
-  document.getElementById("btnSound").onclick = function() {
-    soundOn = !soundOn;
-    document.getElementById("btnSound").textContent = soundOn ? "[音響:入]" : "[音響:切]";
-    if (soundOn) beepClick();
-  };
-
-  document.getElementById("btnExec").onclick = function() {
-    beepClick();
-    stopTx();
+function appExec() {
+  try {
+    playClick();
+    appStop();
 
     var k1 = toHalfDigits(document.getElementById("k1").value.trim());
     var k2 = toHalfDigits(document.getElementById("k2").value.trim());
     var k3 = toHalfDigits(document.getElementById("k3").value.trim());
 
-    if (!validTwoDigits(k1) || !validTwoDigits(k2) || !validTwoDigits(k3)) {
+    if (!isTwoDigits(k1) || !isTwoDigits(k2) || !isTwoDigits(k3)) {
       setLamp("lampGreen", "green", false);
       setLamp("lampWait", "white", false);
       setStatus("異常終了：暗号鍵ハ二桁数字（00〜99）デ指定セヨ");
@@ -691,16 +701,16 @@ button:active {
     var p2 = parseInt(k2, 10) % T_LEN;
     var p3 = parseInt(k3, 10) % T_LEN;
 
-    var rand = makePrng("NAGO-21-BO-V2");
-    var r1 = createRotor(rand);
-    var r2 = createRotor(rand);
-    var r3 = createRotor(rand);
-    var ref = createReflector(rand);
+    var rand = makePrng("NAGO-21-BO-V3");
+    var r1 = buildRotor(rand);
+    var r2 = buildRotor(rand);
+    var r3 = buildRotor(rand);
+    var ref = buildReflector(rand);
 
     var out = "";
     for (var i = 0; i < text.length; i++) {
       var raw = text.charAt(i);
-      var idx = table.indexOf(normChar(raw));
+      var idx = CHAR_TABLE.indexOf(normChar(raw));
       if (idx === -1) {
         out += raw;
         continue;
@@ -718,26 +728,45 @@ button:active {
       c = (r3.b[(c + p3) % T_LEN] - p3 + T_LEN) % T_LEN;
       c = (r2.b[(c + p2) % T_LEN] - p2 + T_LEN) % T_LEN;
       c = (r1.b[(c + p1) % T_LEN] - p1 + T_LEN) % T_LEN;
-      out += table.charAt(c);
+      out += CHAR_TABLE.charAt(c);
     }
 
     document.getElementById("outText").value = out;
-    document.getElementById("morseText").value = toMorseString(out);
+    document.getElementById("morseText").value = encodeMorse(out);
 
     setLamp("lampGreen", "green", true);
     setLamp("lampWait", "white", true);
     setStatus("変換完了 [鍵: " + k1 + "-" + k2 + "-" + k3 + "] 信号送信待機中");
-  };
+  } catch (e) {
+    setStatus("異常: " + e.message);
+  }
+}
 
-  document.getElementById("btnTx").onclick = function() {
+function appStop() {
+  for (var i = 0; i < txTimers.length; i++) {
+    clearTimeout(txTimers[i]);
+  }
+  txTimers = [];
+  setLamp("lampRed", "red", false);
+  if (document.getElementById("outText").value) {
+    setLamp("lampWait", "white", true);
+  }
+  setStatus("信号送信ヲ停止シマシタ");
+}
+
+function appTx() {
+  try {
     var morse = document.getElementById("morseText").value.trim();
     if (!morse) {
       setStatus("異常終了：送信スル符号ガアリマセン");
       return;
     }
 
-    stopTx();
-    initAudio();
+    for (var k = 0; k < txTimers.length; k++) {
+      clearTimeout(txTimers[k]);
+    }
+    txTimers = [];
+    safeAudio();
 
     var rawWpm = toHalfDigits(document.getElementById("wpmInput").value.trim());
     var wpm = parseInt(rawWpm, 10);
@@ -769,12 +798,12 @@ button:active {
         (function(startMs, lenMs) {
           var t1 = setTimeout(function() {
             setLamp("lampRed", "red", true);
-            beepMorse(lenMs / 1000);
+            playTone(lenMs / 1000);
           }, startMs);
           var t2 = setTimeout(function() {
             setLamp("lampRed", "red", false);
           }, startMs + lenMs);
-          timers.push(t1, t2);
+          txTimers.push(t1, t2);
         })(t, dur);
 
         t += dur;
@@ -788,14 +817,11 @@ button:active {
       setLamp("lampWait", "white", true);
       setStatus("信号送信完了 [" + wpm + " WPM]");
     }, t + 50);
-    timers.push(tEnd);
-  };
-
-  document.getElementById("btnStop").onclick = function() {
-    stopTx();
-    setStatus("信号送信ヲ中断シマシタ");
-  };
-})();
+    txTimers.push(tEnd);
+  } catch (e) {
+    setStatus("異常: " + e.message);
+  }
+}
 </script>
 </body>
 </html>
