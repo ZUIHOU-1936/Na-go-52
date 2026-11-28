@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ナ号鍵式通信機二一型戊</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: #efeae1;
+      color: #262422;
+      font-family: "SFMono-Regular", Consolas, Menlo, "Hiragino Mincho ProN", "Yu Mincho", monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      line-height: 1.5;
+    }
+    .terminal-frame {
+      width: 100%;
+      max-width: 880px;
+      background-color: #ffffff;
+      border: 1px solid #bfb8ac;
+      padding: 20px;
+    }
+    .top-bar {
+      border-bottom: 1px solid #d8d2c7;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .machine-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+    .lamp-panel {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background-color: #f7f4ee;
+      border: 1px solid #d8d2c7;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+    }
+    .lamp-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid #787166;
+      background-color: #dcd6cb;
+      transition: background-color 0.05s, box-shadow 0.05s;
+    }
+    .dot.on-amber {
+      background-color: #d97706;
+      border-color: #92400e;
+      box-shadow: 0 0 6px rgba(217, 119, 6, 0.7);
+    }
+    .dot.on-green {
+      background-color: #15803d;
+      border-color: #14532d;
+      box-shadow: 0 0 7px rgba(21, 128, 61, 0.8);
+    }
+    .dot.on-white {
+      background-color: #ffffff;
+      border-color: #262422;
+      box-shadow: 0 0 6px rgba(38, 36, 34, 0.5);
+    }
+    .dot.on-red {
+      background-color: #dc2626;
+      border-color: #7f1d1d;
+      box-shadow: 0 0 8px rgba(220, 38, 38, 0.9);
+    }
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 680px) {
+      .split-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .pane {
+      border: 1px solid #d8d2c7;
+      background-color: #fcfbf9;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+    .pane-header {
+      font-size: 0.88rem;
+      font-weight: bold;
+      border-bottom: 1px solid #e5e0d6;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .row-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.8rem;
+      font-weight: bold;
+    }
+    .key-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .key-group input {
+      width: 60px;
+      background-color: #f7f4ee;
+      border: 1px solid #bfb8ac;
+      color: #262422;
+      font-family: inherit;
+      font-size: 1.15rem;
+      font-weight: bold;
+      text-align: center;
+      padding: 6px 4px;
+      outline: none;
+    }
+    .key-group input:focus {
+      background-color: #ffffff;
+      border-color: #262422;
+    }
+    .sep {
+      color: #787166;
+      font-weight: bold;
+    }
+    textarea {
+      width: 100%;
+      height: 92px;
+      background-color: #f7f4ee;
+      border: 1px solid #bfb8ac;
+      color: #262422;
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 8px;
+      resize: vertical;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    textarea:focus {
+      background-color: #ffffff;
+      border-color: #262422;
+    }
+    textarea.readonly-box {
+      background-color: #ffffff;
+      border: 1px solid #262422;
+      margin-bottom: 0;
+    }
+    textarea.morse-box {
+      height: 155px;
+      background-color: #ffffff;
+      border: 1px solid #262422;
+      font-size: 0.95rem;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+    button {
+      background: transparent;
+      border: 1px solid #bfb8ac;
+      color: #262422;
+      font-family: inherit;
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #efeae1;
+      border-color: #262422;
+    }
+    button:active {
+      background-color: #262422;
+      color: #ffffff;
+    }
+    .btn-exec {
+      width: 100%;
+      padding: 10px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      background-color: #efeae1;
+      border: 1px solid #262422;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .btn-exec:hover {
+      background-color: #262422;
+      color: #ffffff;
+    }
+    .speed-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      background-color: #f7f4ee;
+      border: 1px solid #d8d2c7;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+    }
+    .speed-row input {
+      width: 64px;
+      background-color: #ffffff;
+      border: 1px solid #bfb8ac;
+      color: #262422;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: bold;
+      text-align: center;
+      padding: 4px;
+      outline: none;
+    }
+    .tx-controls {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .btn-tx {
+      flex: 2;
+      padding: 10px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      background-color: #efeae1;
+      border: 1px solid #262422;
+    }
+    .btn-tx:hover {
+      background-color: #262422;
+      color: #ffffff;
+    }
+    .btn-stop {
+      flex: 1;
+      padding: 10px;
+      font-size: 0.85rem;
+      border: 1px solid #bfb8ac;
+    }
+    .status-bar {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid #d8d2c7;
+      font-size: 0.8rem;
+      color: #5c564d;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .cmd-group {
+      display: flex;
+      gap: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="terminal-frame">
+    <div class="top-bar">
+      <div class="machine-title">ナ号鍵式通信機二一型戊</div>
+      <div class="lamp-panel">
+        <div class="lamp-item" title="入力検知">
+          <span class="dot" id="lampInput"></span>
+          <span>打鍵</span>
+        </div>
+        <div class="lamp-item" title="暗号出力中">
+          <span class="dot" id="lampGreen"></span>
+          <span>暗号出力</span>
+        </div>
+        <div class="lamp-item" title="符号待機">
+          <span class="dot" id="lampReady"></span>
+          <span>待機</span>
+        </div>
+        <div class="lamp-item" title="モールス送信信号">
+          <span class="dot" id="lampRed"></span>
+          <span>電鍵信号</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="split-grid">
+      <!-- 左半分：暗号機本体 -->
+      <div class="pane">
+        <div class="pane-header">
+          <span>一、換字暗号盤</span>
+          <button type="button" onclick="doRandom()">[乱数鍵]</button>
+        </div>
+
+        <div class="row-label">
+          <span>暗号鍵（二桁×三組）</span>
+        </div>
+        <div class="key-group">
+          <input type="text" id="k1" inputmode="numeric" maxlength="2" value="11">
+          <span class="sep">-</span>
+          <input type="text" id="k2" inputmode="numeric" maxlength="2" value="45">
+          <span class="sep">-</span>
+          <input type="text" id="k3" inputmode="numeric" maxlength="2" value="14">
+        </div>
+
+        <div class="row-label">
+          <span>標準入力（平文／暗号文）</span>
+          <button type="button" onclick="doClear()">[消去]</button>
+        </div>
+        <textarea id="inText" placeholder="此処ニ平文又ハ暗号文ヲ入力..."></textarea>
+
+        <button type="button" class="btn-exec" onclick="doExec()">暗号・復号変換 実行</button>
+
+        <div class="row-label">
+          <span>標準出力（暗号出力）</span>
+          <div class="cmd-group">
+            <button type="button" onclick="doSwap()">[上下入替]</button>
+            <button type="button" onclick="doCopy('outText')">[複製]</button>
+          </div>
+        </div>
+        <textarea id="outText" class="readonly-box" readonly placeholder="暗号出力ガ表示サレマス..."></textarea>
+      </div>
+
+      <!-- 右半分：国際モールス信号部 -->
+      <div class="pane">
+        <div class="pane-header">
+          <span>二、国際モールス電鍵盤</span>
+          <button type="button" id="btnSound" onclick="toggleSound()">[音響:入]</button>
+        </div>
+
+        <div class="speed-row">
+          <span>送信速度:</span>
+          <input type="text" id="wpmInput" inputmode="numeric" maxlength="3" placeholder="20">
+          <span>WPM（空欄時20）</span>
+        </div>
+
+        <div class="row-label">
+          <span>国際モールス符号列</span>
+          <button type="button" onclick="doCopy('morseText')">[符号複製]</button>
+        </div>
+        <textarea id="morseText" class="morse-box" readonly placeholder="暗号変換後、此処ニ国際モールス符号ガ展開サレマス..."></textarea>
+
+        <div class="tx-controls">
+          <button type="button" class="btn-tx" onclick="startTransmit()">信号送信</button>
+          <button type="button" class="btn-stop" onclick="stopTransmit()">送信停止</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <span id="msg">&gt; 待機中</span>
+      <span>[国際モールス規格 / 百三十二文字盤]</span>
+    </div>
+  </div>
+
+  <script>
+    var CHAR_TABLE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ
